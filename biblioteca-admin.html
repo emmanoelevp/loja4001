@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Administrar Biblioteca — A∴R∴L∴S∴ Fernando Pessoa nº 4001</title>
+<meta name="theme-color" content="#0E1A33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+
+  :root{
+    --abobada:#0E1A33; --abobada-2:#142449; --fundo:#08101F;
+    --ouro:#C9A050; --ouro-2:#E6C98A; --marmore:#F2F2EF; --roma:#B3262E;
+    --nevoa:rgba(242,242,239,.72); --linha:rgba(201,160,80,.35); --cartao:rgba(20,36,73,.55);
+    --display:'Marcellus','Times New Roman',serif; --texto:'Figtree',system-ui,sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  [hidden]{ display:none !important; }
+  html{ background:#08101F; }
+  body{ margin:0; min-height:100vh; color:var(--marmore); font-family:var(--texto); font-size:16.5px; line-height:1.65;
+    background:radial-gradient(ellipse 90% 60% at 50% 0%, var(--abobada-2), var(--abobada) 55%, var(--fundo)); background-attachment:fixed; -webkit-font-smoothing:antialiased; }
+  h1,h2,h3{ font-family:var(--display); font-weight:400; margin:0; line-height:1.15; }
+  a{ color:var(--ouro-2); }
+  :focus-visible{ outline:2px solid var(--ouro-2); outline-offset:3px; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; }
+
+  /* barra superior */
+  .barra{ border-bottom:1px solid var(--linha); background:rgba(8,16,31,.6); backdrop-filter:blur(10px); position:sticky; top:0; z-index:20; }
+  .barra .wrap{ display:flex; align-items:center; justify-content:space-between; height:62px; gap:16px; }
+  .barra a{ text-decoration:none; color:var(--marmore); font-size:15px; }
+  .barra a:hover{ color:var(--ouro-2); }
+  .barra .nome{ font-family:var(--display); font-size:17px; color:var(--ouro-2); }
+
+  /* topo */
+  .topo{ padding:64px 0 36px; }
+  .topo .pre{ color:var(--ouro-2); margin:0 0 10px; }
+  .topo h1{ font-size:clamp(40px,6vw,72px); }
+  .topo p.sub{ margin:18px 0 0; max-width:40rem; color:var(--nevoa); font-size:18px; }
+  .numeros{ display:flex; gap:40px; flex-wrap:wrap; margin-top:34px; }
+  .numeros div b{ display:block; font-family:var(--display); font-size:40px; font-weight:400; color:var(--ouro-2); line-height:1; }
+  .numeros div span{ color:var(--nevoa); font-size:14.5px; }
+
+  /* busca */
+  .busca{ position:relative; margin-top:10px; }
+  .busca input{ width:100%; font:inherit; font-size:19px; color:var(--marmore); background:rgba(8,16,31,.7);
+    border:1px solid var(--linha); border-radius:16px; padding:20px 22px 20px 58px; transition:border-color .25s, box-shadow .25s; }
+  .busca input::placeholder{ color:rgba(242,242,239,.45); }
+  .busca input:focus{ outline:none; border-color:var(--ouro); box-shadow:0 0 0 4px rgba(201,160,80,.18); }
+  .busca svg{ position:absolute; left:20px; top:50%; transform:translateY(-50%); width:22px; height:22px; color:var(--ouro); }
+  .filtros{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px; }
+  .chip{ font:500 14.5px var(--texto); color:var(--marmore); background:transparent; border:1px solid var(--linha); border-radius:40px; padding:8px 16px; cursor:pointer; transition:all .2s; }
+  .chip:hover{ border-color:var(--ouro); }
+  .chip[aria-pressed="true"]{ background:var(--ouro); color:var(--abobada); border-color:var(--ouro); }
+  select{ font:500 14.5px var(--texto); color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:40px; padding:8px 14px; cursor:pointer; }
+  select option{ color:#000; }
+  .sep{ width:1px; height:26px; background:var(--linha); margin:0 4px; }
+  .limpar{ background:none; border:0; color:var(--nevoa); font:inherit; font-size:14.5px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .contagem{ margin:26px 0 14px; color:var(--nevoa); font-size:15px; }
+
+  /* resultados */
+  .lista{ display:grid; grid-template-columns:repeat(auto-fill, minmax(330px,1fr)); gap:20px; padding-bottom:80px; }
+  .ficha{ position:relative; display:flex; flex-direction:column; gap:10px; padding:26px 26px 22px; border-radius:18px; background:var(--cartao); border:1px solid var(--linha);
+    cursor:pointer; text-align:left; color:inherit; font:inherit; transition:transform .25s, border-color .25s; isolation:isolate; overflow:hidden; }
+  .ficha::before{ content:''; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .3s;
+    background:radial-gradient(360px circle at var(--mx,50%) var(--my,50%), rgba(201,160,80,.18), transparent 60%); }
+  .ficha:hover{ transform:translateY(-3px); border-color:var(--ouro); }
+  .ficha:hover::before{ opacity:1; }
+  .ficha .meta{ display:flex; flex-wrap:wrap; gap:8px; font-size:13px; }
+  .tag{ padding:3px 10px; border-radius:20px; border:1px solid var(--linha); color:var(--ouro-2); }
+  .tag.grau{ background:rgba(201,160,80,.14); }
+  .tag.restrito{ color:#F3B4B8; border-color:rgba(179,38,46,.6); }
+  .tag.exemplo{ color:var(--nevoa); border-style:dashed; }
+  .ficha h3{ font-size:24px; color:#fff; }
+  .ficha .autor{ color:var(--nevoa); font-size:15px; }
+  .ficha .resumo{ color:var(--nevoa); font-size:15px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .ficha .trecho{ font-size:14px; color:var(--nevoa); border-left:2px solid var(--ouro); padding-left:10px; margin:0; }
+  mark{ background:rgba(201,160,80,.35); color:#fff; border-radius:3px; padding:0 2px; }
+  .vazio{ grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--nevoa); border:1px dashed var(--linha); border-radius:18px; }
+  .vazio b{ display:block; font-family:var(--display); font-weight:400; font-size:26px; color:#fff; margin-bottom:6px; }
+
+  /* detalhe */
+  dialog{ border:0; padding:0; width:calc(100% - 32px); max-width:640px; border-radius:22px; background:var(--abobada); color:var(--marmore); box-shadow:0 30px 80px rgba(0,0,0,.55); }
+  dialog::backdrop{ background:rgba(4,8,16,.72); backdrop-filter:blur(6px); }
+  .det{ padding:34px 32px 28px; border:1px solid var(--linha); border-radius:22px; }
+  .det h2{ font-size:32px; margin:12px 0 6px; }
+  .det .autor{ color:var(--ouro-2); }
+  .det dl{ display:grid; grid-template-columns:auto 1fr; gap:6px 18px; margin:22px 0; font-size:15px; }
+  .det dt{ color:var(--nevoa); }
+  .det dd{ margin:0; }
+  .det .resumo{ color:var(--nevoa); }
+  .det .acoes{ display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .botao{ display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:40px; font:600 15px var(--texto); text-decoration:none; cursor:pointer; border:1px solid var(--ouro); transition:background .2s, color .2s; }
+  .botao.cheio{ background:var(--ouro); color:var(--abobada); }
+  .botao.cheio:hover{ background:var(--ouro-2); }
+  .botao.vazado{ background:transparent; color:var(--ouro-2); }
+  .botao.vazado:hover{ background:rgba(201,160,80,.14); }
+  .botao[aria-disabled="true"]{ opacity:.45; pointer-events:none; }
+  .det .aviso{ font-size:14px; color:var(--nevoa); margin:14px 0 0; }
+
+  footer{ border-top:1px solid var(--linha); padding:28px 0 40px; color:var(--nevoa); font-size:14px; }
+
+  @media (max-width:640px){
+    .wrap{ padding:0 18px; }
+    .lista{ grid-template-columns:1fr; }
+    .sep{ display:none; }
+    .det{ padding:28px 22px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+  /* acesso / login */
+  .barra .lado{ display:flex; align-items:center; gap:14px; }
+  .barra button.link{ background:none; border:1px solid var(--linha); color:var(--ouro-2); font:500 14px var(--texto); border-radius:40px; padding:6px 14px; cursor:pointer; }
+  .barra button.link:hover{ border-color:var(--ouro); }
+  .barra .quem{ font-size:14px; color:var(--nevoa); }
+  .estado{ grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--nevoa); border:1px dashed var(--linha); border-radius:18px; }
+  .estado b{ display:block; font-family:var(--display); font-weight:400; font-size:26px; color:#fff; margin-bottom:6px; }
+  .carregando{ grid-column:1/-1; display:flex; justify-content:center; padding:60px; }
+  .carregando i{ width:34px; height:34px; border:3px solid var(--linha); border-top-color:var(--ouro); border-radius:50%; animation:gira 1s linear infinite; }
+  @keyframes gira{ to{ transform:rotate(360deg); } }
+  form.login{ display:grid; gap:12px; }
+  form.login label{ font-size:14px; color:var(--nevoa); }
+  form.login input{ width:100%; font:inherit; color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:12px; padding:12px 14px; }
+  form.login input:focus{ outline:none; border-color:var(--ouro); }
+  .erro{ color:#F3B4B8; font-size:14px; min-height:1.2em; margin:0; }
+
+  .painel{ padding:36px 0 80px; }
+  .painel h1{ font-family:var(--display); font-weight:400; font-size:clamp(30px,4vw,42px); margin:0 0 6px; }
+  .painel .sub{ color:var(--nevoa); margin:0 0 28px; }
+  .caixa{ max-width:440px; margin:40px auto; background:var(--cartao); border:1px solid var(--linha); border-radius:20px; padding:28px; }
+  .caixa h2{ font-family:var(--display); font-weight:400; font-size:28px; margin:0 0 8px; }
+  .topo-adm{ display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:end; margin-bottom:18px; }
+  table.obras{ width:100%; border-collapse:collapse; background:var(--cartao); border:1px solid var(--linha); border-radius:16px; overflow:hidden; }
+  table.obras th, table.obras td{ text-align:left; padding:12px 14px; border-bottom:1px solid rgba(201,160,80,.15); vertical-align:top; font-size:15px; }
+  table.obras th{ font-weight:500; color:var(--ouro-2); font-size:14px; }
+  table.obras tr:last-child td{ border-bottom:0; }
+  table.obras td.acoes-l{ white-space:nowrap; text-align:right; }
+  table.obras td small{ color:var(--nevoa); display:block; }
+  .mini{ background:none; border:1px solid var(--linha); color:var(--ouro-2); font:500 13px var(--texto); border-radius:30px; padding:5px 12px; cursor:pointer; margin-left:6px; }
+  .mini:hover{ border-color:var(--ouro); }
+  .mini.perigo{ color:#F3B4B8; border-color:rgba(243,180,184,.4); }
+  form.obra{ display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; }
+  form.obra .inteiro{ grid-column:1/-1; }
+  form.obra label{ display:block; font-size:14px; color:var(--nevoa); margin-bottom:6px; }
+  form.obra input[type=text], form.obra input[type=date], form.obra select, form.obra textarea{
+    width:100%; font:inherit; color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:12px; padding:11px 13px; }
+  form.obra textarea{ min-height:110px; resize:vertical; }
+  form.obra input:focus, form.obra select:focus, form.obra textarea:focus{ outline:none; border-color:var(--ouro); }
+  form.obra select option{ background:var(--abobada); }
+  .arquivo{ border:1px dashed var(--linha); border-radius:14px; padding:18px; text-align:center; cursor:pointer; color:var(--nevoa); }
+  .arquivo:hover, .arquivo.sobre{ border-color:var(--ouro); background:rgba(201,160,80,.06); }
+  .arquivo b{ color:var(--marmore); font-weight:500; }
+  .arquivo input{ display:none; }
+  .radios{ display:flex; gap:18px; flex-wrap:wrap; }
+  .radios label{ display:flex; gap:8px; align-items:center; color:var(--marmore); margin:0; }
+  .dica{ font-size:13px; color:var(--nevoa); margin:6px 0 0; }
+  .ok{ color:#B9E3C1; font-size:14px; min-height:1.2em; margin:0; }
+  @media (max-width:700px){
+    form.obra{ grid-template-columns:1fr; }
+    table.obras th:nth-child(3), table.obras td:nth-child(3), table.obras th:nth-child(4), table.obras td:nth-child(4){ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="wrap">
+    <a href="biblioteca.html">← Voltar à Biblioteca</a>
+    <div class="lado">
+      <span class="quem" id="quem" hidden></span>
+      <button class="link" type="button" id="btn-sair" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap painel">
+
+  <!-- login -->
+  <section id="v-login" class="caixa" hidden>
+    <h2>Administrar a Biblioteca</h2>
+    <p class="sub" style="margin-bottom:18px;">Entre com o e-mail e a senha de administrador.</p>
+    <form class="login" id="form-login">
+      <div><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
+      <div><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
+      <p class="erro" id="l-erro" aria-live="polite"></p>
+      <button class="botao cheio" type="submit">Entrar</button>
+      <button class="link-texto" type="button" id="l-esqueci" style="background:none;border:0;color:var(--ouro-2);font:inherit;font-size:14px;cursor:pointer;text-align:left;padding:0;">Esqueci a senha</button>
+    </form>
+  </section>
+
+  <!-- sem permissão -->
+  <section id="v-negado" class="caixa" hidden>
+    <h2>Sem permissão de administrador</h2>
+    <p class="sub">Este e-mail entra na Biblioteca, mas não pode lançar trabalhos. Peça a um administrador para incluí-lo.</p>
+    <a class="botao vazado" href="biblioteca.html">Ir para a Biblioteca</a>
+  </section>
+
+  <!-- lista -->
+  <section id="v-lista" hidden>
+    <div class="topo-adm">
+      <div>
+        <h1>Trabalhos lançados</h1>
+        <p class="sub" id="resumo-lista" style="margin:0;"></p>
+      </div>
+      <button class="botao cheio" type="button" id="btn-novo">Lançar trabalho</button>
+    </div>
+    <div id="tabela"><div class="carregando"><i></i></div></div>
+  </section>
+
+  <!-- formulário -->
+  <section id="v-form" hidden>
+    <h1 id="f-titulo-pag">Lançar trabalho</h1>
+    <p class="sub">Anexe o PDF primeiro: o texto é lido automaticamente para a busca, e o título vem preenchido se o PDF tiver um.</p>
+    <form class="obra" id="form-obra" novalidate>
+      <div class="inteiro">
+        <label class="arquivo" id="zona">
+          <input type="file" id="f-pdf" accept="application/pdf">
+          <span id="zona-txt"><b>Escolher o PDF</b> ou arrastar para cá</span>
+        </label>
+        <p class="dica" id="pdf-info"></p>
+      </div>
+      <div class="inteiro"><label for="f-titulo">Título *</label><input type="text" id="f-titulo" required></div>
+      <div><label for="f-autor">Autor *</label><input type="text" id="f-autor" list="lst-autores" placeholder="Ir∴ Nome Sobrenome" required></div>
+      <div><label for="f-data">Data da apresentação</label><input type="date" id="f-data"></div>
+      <div><label for="f-grau">Grau *</label>
+        <select id="f-grau" required><option value="">Escolha…</option><option>Aprendiz</option><option>Companheiro</option><option>Mestre</option></select></div>
+      <div><label for="f-tema">Tema</label><input type="text" id="f-tema" list="lst-temas" placeholder="Simbolismo, História, Filosofia…"></div>
+      <div class="inteiro"><label for="f-resumo">Resumo</label><textarea id="f-resumo" placeholder="Três a cinco linhas sobre o que o trabalho trata."></textarea></div>
+      <div class="inteiro"><label for="f-palavras">Palavras-chave</label><input type="text" id="f-palavras" placeholder="esquadro, compasso, retidão"><p class="dica">Separe por vírgula. Ajudam a busca a encontrar o trabalho.</p></div>
+      <div class="inteiro">
+        <label>Quem pode ler</label>
+        <div class="radios">
+          <label><input type="radio" name="acesso" value="publico" checked> Público (qualquer visitante)</label>
+          <label><input type="radio" name="acesso" value="restrito"> Restrito (só Irmãos com login)</label>
+        </div>
+      </div>
+      <div class="inteiro">
+        <p class="erro" id="f-erro" aria-live="polite"></p>
+        <p class="ok" id="f-ok" aria-live="polite"></p>
+        <div class="acoes" style="margin-top:6px;">
+          <button class="botao cheio" type="submit" id="f-salvar">Salvar trabalho</button>
+          <button class="botao vazado" type="button" id="f-cancelar">Cancelar</button>
+        </div>
+      </div>
+    </form>
+    <datalist id="lst-temas"></datalist>
+    <datalist id="lst-autores"></datalist>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://jaqojwsdtiiemyxpnarp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_niSChN_96cRK1sPSntGvhQ_ardxeHQ_";
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const TABELA = "biblioteca_trabalhos";
+const BUCKET = { publico: "biblioteca-publico", restrito: "biblioteca-restrito" };
+const MAX_TEXTO = 200000, MAX_MB = 20;
+
+const $ = s => document.querySelector(s);
+const esc = s => (s || "").toString().replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const dataBonita = d => { if (!d) return "sem data"; const [a, m, di] = d.split("-"); return `${+di} ${MESES[+m - 1]} ${a}`; };
+const VISTAS = ["v-login", "v-negado", "v-lista", "v-form"];
+const mostra = v => VISTAS.forEach(x => $("#" + x).hidden = x !== v);
+
+let LISTA = [], editando = null, pdfNovo = null, textoNovo = null;
+
+/* ---------- sessão ---------- */
+let ultimo;
+sb.auth.onAuthStateChange((_ev, session) => {
+  const chave = session ? session.user.id : "";
+  if (chave === ultimo) return; ultimo = chave;
+  entrar(session);
+});
+async function entrar(session){
+  $("#btn-sair").hidden = !session; $("#quem").hidden = !session;
+  $("#quem").textContent = session ? session.user.email : "";
+  if (!session){ mostra("v-login"); return; }
+  const { data } = await sb.rpc("biblioteca_is_admin");
+  if (!data){ mostra("v-negado"); return; }
+  mostra("v-lista"); carregar();
+}
+$("#form-login").addEventListener("submit", async e => {
+  e.preventDefault(); $("#l-erro").textContent = "Entrando…";
+  const { error } = await sb.auth.signInWithPassword({ email: $("#l-email").value.trim(), password: $("#l-senha").value });
+  $("#l-erro").textContent = error ? "E-mail ou senha incorretos." : "";
+  if (!error) $("#l-senha").value = "";
+});
+$("#l-esqueci").onclick = async () => {
+  const email = $("#l-email").value.trim();
+  if (!email){ $("#l-erro").textContent = "Digite seu e-mail acima e clique de novo."; return; }
+  await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href });
+  $("#l-erro").textContent = "Se o e-mail estiver cadastrado, chegará um link para criar nova senha.";
+};
+$("#btn-sair").onclick = () => sb.auth.signOut();
+
+/* ---------- lista ---------- */
+async function carregar(){
+  $("#tabela").innerHTML = '<div class="carregando"><i></i></div>';
+  const { data, error } = await sb.from(TABELA)
+    .select("id,titulo,autor,grau,tema,data_apresentacao,resumo,palavras,acesso,pdf_path")
+    .order("data_apresentacao", { ascending:false, nullsFirst:false });
+  if (error){ $("#tabela").innerHTML = `<div class="estado"><b>Não foi possível carregar</b>${esc(error.message)}</div>`; return; }
+  LISTA = data;
+  $("#resumo-lista").textContent = `${data.length} ${data.length === 1 ? "trabalho" : "trabalhos"} no acervo`;
+  $("#lst-temas").innerHTML = [...new Set(data.map(t => t.tema).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join("");
+  $("#lst-autores").innerHTML = [...new Set(data.map(t => t.autor).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join("");
+  if (!data.length){
+    $("#tabela").innerHTML = `<div class="estado"><b>Nenhum trabalho ainda</b>Clique em “Lançar trabalho” para incluir o primeiro.</div>`; return;
+  }
+  $("#tabela").innerHTML = `<table class="obras"><thead><tr><th>Título</th><th>Grau</th><th>Data</th><th>Acesso</th><th></th></tr></thead><tbody>` +
+    data.map(t => `<tr>
+      <td>${esc(t.titulo)}<small>${esc(t.autor)}${t.pdf_path ? "" : " · sem PDF"}</small></td>
+      <td>${esc(t.grau)}</td><td>${dataBonita(t.data_apresentacao)}</td>
+      <td>${t.acesso === "restrito" ? "Restrito" : "Público"}</td>
+      <td class="acoes-l"><button class="mini" data-ed="${t.id}">Editar</button><button class="mini perigo" data-del="${t.id}">Excluir</button></td>
+    </tr>`).join("") + `</tbody></table>`;
+}
+$("#tabela").addEventListener("click", async e => {
+  const ed = e.target.closest("[data-ed]"), del = e.target.closest("[data-del]");
+  if (ed) abrirForm(LISTA.find(t => t.id === ed.dataset.ed));
+  if (del){
+    const t = LISTA.find(x => x.id === del.dataset.del);
+    if (!confirm(`Excluir “${t.titulo}”?\n\nO trabalho e o PDF serão apagados de vez e não dá para desfazer.`)) return;
+    del.disabled = true; del.textContent = "Excluindo…";
+    if (t.pdf_path) await sb.storage.from(BUCKET[t.acesso]).remove([t.pdf_path]);
+    const { error } = await sb.from(TABELA).delete().eq("id", t.id);
+    if (error){ alert("Não foi possível excluir: " + error.message); }
+    carregar();
+  }
+});
+$("#btn-novo").onclick = () => abrirForm(null);
+
+/* ---------- formulário ---------- */
+function abrirForm(t){
+  editando = t; pdfNovo = null; textoNovo = null;
+  $("#form-obra").reset();
+  $("#f-titulo-pag").textContent = t ? "Editar trabalho" : "Lançar trabalho";
+  $("#f-erro").textContent = ""; $("#f-ok").textContent = "";
+  $("#zona-txt").innerHTML = t && t.pdf_path ? "<b>Trocar o PDF</b> ou arrastar outro para cá" : "<b>Escolher o PDF</b> ou arrastar para cá";
+  $("#pdf-info").textContent = t && t.pdf_path ? "PDF atual: " + t.pdf_path.split("/").pop() : "";
+  if (t){
+    $("#f-titulo").value = t.titulo || ""; $("#f-autor").value = t.autor || ""; $("#f-data").value = t.data_apresentacao || "";
+    $("#f-grau").value = t.grau || ""; $("#f-tema").value = t.tema || ""; $("#f-resumo").value = t.resumo || "";
+    $("#f-palavras").value = t.palavras || "";
+    document.querySelector(`input[name=acesso][value=${t.acesso}]`).checked = true;
+  }
+  mostra("v-form"); scrollTo(0, 0);
+}
+$("#f-cancelar").onclick = () => mostra("v-lista");
+
+/* leitura do PDF */
+let pdfjs;
+async function lerPdf(file){
+  if (!pdfjs){
+    pdfjs = await import(PDFJS + "pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+  }
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  let texto = "", titulo = "";
+  try { titulo = ((await doc.getMetadata()).info || {}).Title || ""; } catch(_){}
+  for (let p = 1; p <= doc.numPages && texto.length < MAX_TEXTO; p++){
+    $("#pdf-info").textContent = `Lendo o texto do PDF… página ${p} de ${doc.numPages}`;
+    const c = await (await doc.getPage(p)).getTextContent();
+    texto += c.items.map(i => i.str + (i.hasEOL ? "\n" : " ")).join("") + "\n";
+  }
+  return { texto: texto.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_TEXTO), paginas: doc.numPages, titulo };
+}
+async function escolher(file){
+  if (!file) return;
+  $("#f-erro").textContent = "";
+  if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)){ $("#f-erro").textContent = "Escolha um arquivo PDF."; return; }
+  if (file.size > MAX_MB * 1024 * 1024){ $("#f-erro").textContent = `O PDF tem mais de ${MAX_MB} MB. Reduza o tamanho e tente de novo.`; return; }
+  pdfNovo = file; textoNovo = null;
+  $("#zona-txt").innerHTML = `<b>${esc(file.name)}</b> · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+  try {
+    const r = await lerPdf(file);
+    textoNovo = r.texto;
+    if (!$("#f-titulo").value && r.titulo && r.titulo.length > 3) $("#f-titulo").value = r.titulo;
+    $("#pdf-info").textContent = r.texto.length > 40 * r.paginas
+      ? `${r.paginas} ${r.paginas === 1 ? "página" : "páginas"} lidas. O texto completo entra na busca.`
+      : `${r.paginas} ${r.paginas === 1 ? "página" : "páginas"}, mas quase sem texto (parece digitalizado). O trabalho será salvo, mas a busca só vai achar pelo título, resumo e palavras-chave.`;
+  } catch(err){
+    textoNovo = "";
+    $("#pdf-info").textContent = "Não consegui ler o texto deste PDF. Ele será salvo, mas a busca usará só título, resumo e palavras-chave.";
+  }
+}
+$("#f-pdf").addEventListener("change", e => escolher(e.target.files[0]));
+const zona = $("#zona");
+["dragenter", "dragover"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("sobre"); }));
+["dragleave", "drop"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove("sobre"); }));
+zona.addEventListener("drop", e => escolher(e.dataTransfer.files[0]));
+
+const slug = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "trabalho";
+
+$("#form-obra").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = id => $(id).value.trim();
+  const acesso = document.querySelector("input[name=acesso]:checked").value;
+  const falta = [["#f-titulo", "o título"], ["#f-autor", "o autor"], ["#f-grau", "o grau"]].filter(([id]) => !v(id)).map(x => x[1]);
+  if (falta.length){ $("#f-erro").textContent = "Preencha " + falta.join(", ") + "."; return; }
+  if (!editando && !pdfNovo){ $("#f-erro").textContent = "Anexe o PDF do trabalho."; return; }
+  const btn = $("#f-salvar"); btn.disabled = true; $("#f-erro").textContent = ""; $("#f-ok").textContent = "Salvando…";
+
+  try {
+    const linha = {
+      titulo: v("#f-titulo"), autor: v("#f-autor"), grau: v("#f-grau"), tema: v("#f-tema") || null,
+      data_apresentacao: v("#f-data") || null, resumo: v("#f-resumo") || null, palavras: v("#f-palavras") || null, acesso
+    };
+    const caminhoAntigo = editando ? editando.pdf_path : null, bucketAntigo = editando ? BUCKET[editando.acesso] : null;
+    const limparAntigo = !!caminhoAntigo && (!!pdfNovo || editando.acesso !== acesso);
+
+    if (pdfNovo){
+      const ano = (linha.data_apresentacao || new Date().toISOString()).slice(0, 4);
+      const caminho = `${ano}/${Date.now()}-${slug(linha.titulo)}.pdf`;
+      $("#f-ok").textContent = "Enviando o PDF…";
+      const { error } = await sb.storage.from(BUCKET[acesso]).upload(caminho, pdfNovo, { contentType: "application/pdf" });
+      if (error) throw new Error("Falha ao enviar o PDF: " + error.message);
+      linha.pdf_path = caminho;
+      if (textoNovo !== null) linha.texto = textoNovo;
+    } else if (editando && editando.pdf_path && editando.acesso !== acesso){
+      $("#f-ok").textContent = "Mudando o PDF de lugar…";
+      const { data: blob, error: e1 } = await sb.storage.from(bucketAntigo).download(editando.pdf_path);
+      if (e1) throw new Error("Falha ao mover o PDF: " + e1.message);
+      const { error: e2 } = await sb.storage.from(BUCKET[acesso]).upload(editando.pdf_path, blob, { contentType: "application/pdf", upsert: true });
+      if (e2) throw new Error("Falha ao mover o PDF: " + e2.message);
+      linha.pdf_path = editando.pdf_path;
+    }
+
+    $("#f-ok").textContent = "Gravando…";
+    const r = editando
+      ? await sb.from(TABELA).update(linha).eq("id", editando.id)
+      : await sb.from(TABELA).insert(linha);
+    if (r.error){
+      if (pdfNovo) await sb.storage.from(BUCKET[acesso]).remove([linha.pdf_path]);
+      throw new Error(r.error.message);
+    }
+    /* limpa o arquivo antigo depois de gravar */
+    if (limparAntigo) await sb.storage.from(bucketAntigo).remove([caminhoAntigo]);
+
+    $("#f-ok").textContent = "";
+    mostra("v-lista"); carregar();
+  } catch(err){
+    $("#f-ok").textContent = ""; $("#f-erro").textContent = err.message;
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biblioteca de Trabalhos — A∴R∴L∴S∴ Fernando Pessoa nº 4001</title>
+<meta name="description" content="Acervo de peças de arquitetura apresentadas na A∴R∴L∴S∴ Fernando Pessoa nº 4001, Rito Moderno, GOB-SP.">
+<meta name="theme-color" content="#0E1A33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+
+  :root{
+    --abobada:#0E1A33; --abobada-2:#142449; --fundo:#08101F;
+    --ouro:#C9A050; --ouro-2:#E6C98A; --marmore:#F2F2EF; --roma:#B3262E;
+    --nevoa:rgba(242,242,239,.72); --linha:rgba(201,160,80,.35); --cartao:rgba(20,36,73,.55);
+    --display:'Marcellus','Times New Roman',serif; --texto:'Figtree',system-ui,sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  [hidden]{ display:none !important; }
+  html{ background:#08101F; }
+  body{ margin:0; min-height:100vh; color:var(--marmore); font-family:var(--texto); font-size:16.5px; line-height:1.65;
+    background:radial-gradient(ellipse 90% 60% at 50% 0%, var(--abobada-2), var(--abobada) 55%, var(--fundo)); background-attachment:fixed; -webkit-font-smoothing:antialiased; }
+  h1,h2,h3{ font-family:var(--display); font-weight:400; margin:0; line-height:1.15; }
+  a{ color:var(--ouro-2); }
+  :focus-visible{ outline:2px solid var(--ouro-2); outline-offset:3px; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; }
+
+  /* barra superior */
+  .barra{ border-bottom:1px solid var(--linha); background:rgba(8,16,31,.6); backdrop-filter:blur(10px); position:sticky; top:0; z-index:20; }
+  .barra .wrap{ display:flex; align-items:center; justify-content:space-between; height:62px; gap:16px; }
+  .barra a{ text-decoration:none; color:var(--marmore); font-size:15px; }
+  .barra a:hover{ color:var(--ouro-2); }
+  .barra .nome{ font-family:var(--display); font-size:17px; color:var(--ouro-2); }
+
+  /* topo */
+  .topo{ padding:64px 0 36px; }
+  .topo .pre{ color:var(--ouro-2); margin:0 0 10px; }
+  .topo h1{ font-size:clamp(40px,6vw,72px); }
+  .topo p.sub{ margin:18px 0 0; max-width:40rem; color:var(--nevoa); font-size:18px; }
+  .numeros{ display:flex; gap:40px; flex-wrap:wrap; margin-top:34px; }
+  .numeros div b{ display:block; font-family:var(--display); font-size:40px; font-weight:400; color:var(--ouro-2); line-height:1; }
+  .numeros div span{ color:var(--nevoa); font-size:14.5px; }
+
+  /* busca */
+  .busca{ position:relative; margin-top:10px; }
+  .busca input{ width:100%; font:inherit; font-size:19px; color:var(--marmore); background:rgba(8,16,31,.7);
+    border:1px solid var(--linha); border-radius:16px; padding:20px 22px 20px 58px; transition:border-color .25s, box-shadow .25s; }
+  .busca input::placeholder{ color:rgba(242,242,239,.45); }
+  .busca input:focus{ outline:none; border-color:var(--ouro); box-shadow:0 0 0 4px rgba(201,160,80,.18); }
+  .busca svg{ position:absolute; left:20px; top:50%; transform:translateY(-50%); width:22px; height:22px; color:var(--ouro); }
+  .filtros{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px; }
+  .chip{ font:500 14.5px var(--texto); color:var(--marmore); background:transparent; border:1px solid var(--linha); border-radius:40px; padding:8px 16px; cursor:pointer; transition:all .2s; }
+  .chip:hover{ border-color:var(--ouro); }
+  .chip[aria-pressed="true"]{ background:var(--ouro); color:var(--abobada); border-color:var(--ouro); }
+  select{ font:500 14.5px var(--texto); color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:40px; padding:8px 14px; cursor:pointer; }
+  select option{ color:#000; }
+  .sep{ width:1px; height:26px; background:var(--linha); margin:0 4px; }
+  .limpar{ background:none; border:0; color:var(--nevoa); font:inherit; font-size:14.5px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .contagem{ margin:26px 0 14px; color:var(--nevoa); font-size:15px; }
+
+  /* resultados */
+  .lista{ display:grid; grid-template-columns:repeat(auto-fill, minmax(330px,1fr)); gap:20px; padding-bottom:80px; }
+  .ficha{ position:relative; display:flex; flex-direction:column; gap:10px; padding:26px 26px 22px; border-radius:18px; background:var(--cartao); border:1px solid var(--linha);
+    cursor:pointer; text-align:left; color:inherit; font:inherit; transition:transform .25s, border-color .25s; isolation:isolate; overflow:hidden; }
+  .ficha::before{ content:''; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .3s;
+    background:radial-gradient(360px circle at var(--mx,50%) var(--my,50%), rgba(201,160,80,.18), transparent 60%); }
+  .ficha:hover{ transform:translateY(-3px); border-color:var(--ouro); }
+  .ficha:hover::before{ opacity:1; }
+  .ficha .meta{ display:flex; flex-wrap:wrap; gap:8px; font-size:13px; }
+  .tag{ padding:3px 10px; border-radius:20px; border:1px solid var(--linha); color:var(--ouro-2); }
+  .tag.grau{ background:rgba(201,160,80,.14); }
+  .tag.restrito{ color:#F3B4B8; border-color:rgba(179,38,46,.6); }
+  .tag.exemplo{ color:var(--nevoa); border-style:dashed; }
+  .ficha h3{ font-size:24px; color:#fff; }
+  .ficha .autor{ color:var(--nevoa); font-size:15px; }
+  .ficha .resumo{ color:var(--nevoa); font-size:15px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .ficha .trecho{ font-size:14px; color:var(--nevoa); border-left:2px solid var(--ouro); padding-left:10px; margin:0; }
+  mark{ background:rgba(201,160,80,.35); color:#fff; border-radius:3px; padding:0 2px; }
+  .vazio{ grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--nevoa); border:1px dashed var(--linha); border-radius:18px; }
+  .vazio b{ display:block; font-family:var(--display); font-weight:400; font-size:26px; color:#fff; margin-bottom:6px; }
+
+  /* detalhe */
+  dialog{ border:0; padding:0; width:calc(100% - 32px); max-width:640px; border-radius:22px; background:var(--abobada); color:var(--marmore); box-shadow:0 30px 80px rgba(0,0,0,.55); }
+  dialog::backdrop{ background:rgba(4,8,16,.72); backdrop-filter:blur(6px); }
+  .det{ padding:34px 32px 28px; border:1px solid var(--linha); border-radius:22px; }
+  .det h2{ font-size:32px; margin:12px 0 6px; }
+  .det .autor{ color:var(--ouro-2); }
+  .det dl{ display:grid; grid-template-columns:auto 1fr; gap:6px 18px; margin:22px 0; font-size:15px; }
+  .det dt{ color:var(--nevoa); }
+  .det dd{ margin:0; }
+  .det .resumo{ color:var(--nevoa); }
+  .det .acoes{ display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .botao{ display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:40px; font:600 15px var(--texto); text-decoration:none; cursor:pointer; border:1px solid var(--ouro); transition:background .2s, color .2s; }
+  .botao.cheio{ background:var(--ouro); color:var(--abobada); }
+  .botao.cheio:hover{ background:var(--ouro-2); }
+  .botao.vazado{ background:transparent; color:var(--ouro-2); }
+  .botao.vazado:hover{ background:rgba(201,160,80,.14); }
+  .botao[aria-disabled="true"]{ opacity:.45; pointer-events:none; }
+  .det .aviso{ font-size:14px; color:var(--nevoa); margin:14px 0 0; }
+
+  footer{ border-top:1px solid var(--linha); padding:28px 0 40px; color:var(--nevoa); font-size:14px; }
+
+  @media (max-width:640px){
+    .wrap{ padding:0 18px; }
+    .lista{ grid-template-columns:1fr; }
+    .sep{ display:none; }
+    .det{ padding:28px 22px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+  /* acesso / login */
+  .barra .lado{ display:flex; align-items:center; gap:14px; }
+  .barra button.link{ background:none; border:1px solid var(--linha); color:var(--ouro-2); font:500 14px var(--texto); border-radius:40px; padding:6px 14px; cursor:pointer; }
+  .barra button.link:hover{ border-color:var(--ouro); }
+  .barra .quem{ font-size:14px; color:var(--nevoa); }
+  .estado{ grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--nevoa); border:1px dashed var(--linha); border-radius:18px; }
+  .estado b{ display:block; font-family:var(--display); font-weight:400; font-size:26px; color:#fff; margin-bottom:6px; }
+  .carregando{ grid-column:1/-1; display:flex; justify-content:center; padding:60px; }
+  .carregando i{ width:34px; height:34px; border:3px solid var(--linha); border-top-color:var(--ouro); border-radius:50%; animation:gira 1s linear infinite; }
+  @keyframes gira{ to{ transform:rotate(360deg); } }
+  form.login{ display:grid; gap:12px; }
+  form.login label{ font-size:14px; color:var(--nevoa); }
+  form.login input{ width:100%; font:inherit; color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:12px; padding:12px 14px; }
+  form.login input:focus{ outline:none; border-color:var(--ouro); }
+  .erro{ color:#F3B4B8; font-size:14px; min-height:1.2em; margin:0; }
+
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="wrap">
+    <a href="index.html">← Voltar ao site da Loja</a>
+    <div class="lado">
+      <span class="quem" id="quem" hidden></span>
+      <a id="lnk-admin" href="biblioteca-admin.html" hidden>Administrar</a>
+      <button class="link" type="button" id="btn-entrar">Entrar</button>
+      <button class="link" type="button" id="btn-sair" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="topo">
+    <p class="pre">A∴R∴L∴S∴ Fernando Pessoa nº 4001</p>
+    <h1>Biblioteca de Trabalhos</h1>
+    <p class="sub">As peças de arquitetura apresentadas em Loja, reunidas num só lugar. Busque por título, autor, tema ou por uma palavra dentro do texto.</p>
+    <div class="numeros">
+      <div><b id="n-trab">–</b><span>trabalhos</span></div>
+      <div><b id="n-aut">–</b><span>autores</span></div>
+      <div><b id="n-tema">–</b><span>temas</span></div>
+    </div>
+  </section>
+
+  <div class="busca">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Buscar: oratória, Jung, esquadro, nome do Irmão…" aria-label="Buscar trabalhos" autocomplete="off">
+  </div>
+
+  <div class="filtros" role="group" aria-label="Filtros">
+    <button class="chip" type="button" data-grau="" aria-pressed="true">Todos os graus</button>
+    <button class="chip" type="button" data-grau="Aprendiz" aria-pressed="false">Aprendiz</button>
+    <button class="chip" type="button" data-grau="Companheiro" aria-pressed="false">Companheiro</button>
+    <button class="chip" type="button" data-grau="Mestre" aria-pressed="false">Mestre</button>
+    <span class="sep" aria-hidden="true"></span>
+    <select id="f-tema" aria-label="Tema"><option value="">Todos os temas</option></select>
+    <select id="f-ano" aria-label="Ano"><option value="">Todos os anos</option></select>
+    <select id="f-ordem" aria-label="Ordenar">
+      <option value="recentes">Mais recentes</option>
+      <option value="titulo">Título (A–Z)</option>
+      <option value="autor">Autor (A–Z)</option>
+    </select>
+    <button class="limpar" type="button" id="limpar">Limpar filtros</button>
+  </div>
+
+  <p class="contagem" id="contagem" aria-live="polite"></p>
+  <section class="lista" id="lista"><div class="carregando"><i></i></div></section>
+</main>
+
+<footer>
+  <div class="wrap">Os trabalhos são de autoria dos Irmãos da Loja e publicados com sua autorização. Para citar, mencione autor, título e data da apresentação.</div>
+</footer>
+
+<dialog id="detalhe" aria-labelledby="d-titulo">
+  <div class="det">
+    <div class="meta" id="d-meta"></div>
+    <h2 id="d-titulo"></h2>
+    <div class="autor" id="d-autor"></div>
+    <dl id="d-dados"></dl>
+    <p class="resumo" id="d-resumo"></p>
+    <div class="acoes" id="d-acoes"></div>
+    <p class="aviso" id="d-aviso"></p>
+  </div>
+</dialog>
+
+<dialog id="dlg-login" aria-labelledby="l-titulo">
+  <div class="det">
+    <h2 id="l-titulo">Entrar</h2>
+    <p class="resumo">Irmãos com acesso à Secretaria Digital entram com o mesmo e-mail e senha para ver também os trabalhos restritos.</p>
+    <form class="login" id="form-login">
+      <div><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
+      <div><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
+      <p class="erro" id="l-erro" aria-live="polite"></p>
+      <div class="acoes" style="margin-top:4px;">
+        <button class="botao cheio" type="submit">Entrar</button>
+        <button class="botao vazado" type="button" id="l-cancelar">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+const SUPABASE_URL = "https://jaqojwsdtiiemyxpnarp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_niSChN_96cRK1sPSntGvhQ_ardxeHQ_";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const TABELA = "biblioteca_trabalhos";
+const CAMPOS = "id,titulo,autor,grau,tema,data_apresentacao,resumo,palavras,acesso,pdf_path";
+
+const $ = s => document.querySelector(s);
+const norm = s => (s || "").toString().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const esc = s => (s || "").toString().replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const ano = t => (t.data_apresentacao || "").slice(0, 4);
+const dataBonita = d => { if (!d) return ""; const [a, m, di] = d.split("-"); return `${+di} ${MESES[+m - 1]} ${a}`; };
+
+let ACERVO = [], grau = "", logado = false, trechos = {}, buscaSeq = 0;
+
+/* ---------- carregar ---------- */
+async function carregar(){
+  $("#lista").innerHTML = '<div class="carregando"><i></i></div>';
+  const { data, error } = await sb.from(TABELA).select(CAMPOS).order("data_apresentacao", { ascending:false, nullsFirst:false });
+  if (error){
+    ACERVO = [];
+    $("#contagem").textContent = "";
+    $("#lista").innerHTML = `<div class="estado"><b>Não foi possível carregar o acervo agora</b>Tente de novo em alguns minutos. Se o problema continuar, avise a Secretaria da Loja.</div>`;
+    return;
+  }
+  ACERVO = data.map(t => ({ ...t, _busca: norm([t.titulo, t.autor, t.grau, t.tema, t.resumo, t.palavras].join(" ")) }));
+  $("#n-trab").textContent = ACERVO.length;
+  $("#n-aut").textContent = new Set(ACERVO.map(t => t.autor)).size;
+  const temas = [...new Set(ACERVO.map(t => t.tema).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
+  $("#n-tema").textContent = temas.length;
+  $("#f-tema").innerHTML = '<option value="">Todos os temas</option>' + temas.map(t => `<option>${esc(t)}</option>`).join("");
+  $("#f-ano").innerHTML = '<option value="">Todos os anos</option>' +
+    [...new Set(ACERVO.map(ano).filter(Boolean))].sort().reverse().map(a => `<option>${a}</option>`).join("");
+  render();
+}
+
+/* ---------- busca no texto completo (servidor) ---------- */
+let espera;
+function agendaBusca(){
+  clearTimeout(espera);
+  const termo = $("#q").value.trim();
+  if (termo.length < 3){ trechos = {}; render(); return; }
+  espera = setTimeout(async () => {
+    const seq = ++buscaSeq;
+    const { data, error } = await sb.rpc("biblioteca_buscar", { termo });
+    if (seq !== buscaSeq) return;
+    trechos = {};
+    if (!error && data) data.forEach(r => trechos[r.id] = r.trecho);
+    render();
+  }, 300);
+  render();
+}
+
+/* ---------- desenhar ---------- */
+function destaca(texto, termos){
+  let s = esc(texto);
+  termos.forEach(tm => {
+    if (tm.length < 2) return;
+    const map = { a:"[aáàâãä]", e:"[eéèêë]", i:"[iíìîï]", o:"[oóòôõö]", u:"[uúùûü]", c:"[cç]" };
+    const rx = [...tm].map(c => map[c] || c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("");
+    s = s.replace(new RegExp(`(${rx})`, "gi"), "<mark>$1</mark>");
+  });
+  return s;
+}
+const limpaTrecho = h => esc((h || "").replace(/<\/?mark>/g, "\u0001")).replace(/\u0001([^\u0001]*)\u0001/g, "<mark>$1</mark>");
+
+function render(){
+  if (!ACERVO) return;
+  const termos = norm($("#q").value).split(/\s+/).filter(Boolean);
+  const tema = $("#f-tema").value, a = $("#f-ano").value, ordem = $("#f-ordem").value;
+  let res = ACERVO.filter(t =>
+    (!grau || t.grau === grau) && (!tema || t.tema === tema) && (!a || ano(t) === a) &&
+    (!termos.length || termos.every(tm => t._busca.includes(tm)) || trechos[t.id] !== undefined));
+  res.sort((x, y) =>
+    ordem === "titulo" ? x.titulo.localeCompare(y.titulo, "pt") :
+    ordem === "autor"  ? x.autor.localeCompare(y.autor, "pt") :
+    (y.data_apresentacao || "").localeCompare(x.data_apresentacao || ""));
+
+  if (!ACERVO.length){
+    $("#contagem").textContent = "";
+    $("#lista").innerHTML = `<div class="estado"><b>O acervo está sendo montado</b>Em breve, os trabalhos apresentados em Loja estarão aqui.</div>`;
+    return;
+  }
+  $("#contagem").textContent = res.length === ACERVO.length ? `${res.length} ${res.length === 1 ? "trabalho" : "trabalhos"} no acervo` : `${res.length} de ${ACERVO.length} trabalhos`;
+  if (!res.length){
+    $("#lista").innerHTML = `<div class="vazio"><b>Nenhum trabalho encontrado</b>Tente outra palavra ou limpe os filtros.</div>`;
+    return;
+  }
+  $("#lista").innerHTML = res.map(t => `
+    <button class="ficha" type="button" data-id="${t.id}">
+      <div class="meta">
+        ${t.grau ? `<span class="tag grau">${esc(t.grau)}</span>` : ""}
+        ${t.tema ? `<span class="tag">${esc(t.tema)}</span>` : ""}
+        ${t.data_apresentacao ? `<span class="tag">${dataBonita(t.data_apresentacao)}</span>` : ""}
+        ${t.acesso === "restrito" ? `<span class="tag restrito">Restrito</span>` : ""}
+      </div>
+      <h3>${destaca(t.titulo, termos)}</h3>
+      <div class="autor">${destaca(t.autor, termos)}</div>
+      ${t.resumo ? `<p class="resumo">${destaca(t.resumo, termos)}</p>` : ""}
+      ${trechos[t.id] && termos.length ? `<p class="trecho">${limpaTrecho(trechos[t.id])}</p>` : ""}
+    </button>`).join("");
+}
+
+/* ---------- filtros ---------- */
+document.querySelectorAll("[data-grau]").forEach(b => b.addEventListener("click", () => {
+  grau = b.dataset.grau;
+  document.querySelectorAll("[data-grau]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+}));
+$("#q").addEventListener("input", agendaBusca);
+["#f-tema", "#f-ano", "#f-ordem"].forEach(s => $(s).addEventListener("input", render));
+$("#limpar").addEventListener("click", () => {
+  $("#q").value = ""; trechos = {}; $("#f-tema").value = ""; $("#f-ano").value = ""; $("#f-ordem").value = "recentes";
+  document.querySelector('[data-grau=""]').click();
+});
+$("#lista").addEventListener("pointermove", e => {
+  const f = e.target.closest(".ficha"); if (!f) return;
+  const r = f.getBoundingClientRect();
+  f.style.setProperty("--mx", (e.clientX - r.left) + "px"); f.style.setProperty("--my", (e.clientY - r.top) + "px");
+});
+addEventListener("keydown", e => { if (e.key === "/" && !document.querySelector("dialog[open]") && document.activeElement !== $("#q")){ e.preventDefault(); $("#q").focus(); } });
+
+/* ---------- detalhe e abrir PDF ---------- */
+const dlg = $("#detalhe");
+async function urlDoPdf(t){
+  if (!t.pdf_path) return null;
+  if (t.acesso === "restrito"){
+    const { data, error } = await sb.storage.from("biblioteca-restrito").createSignedUrl(t.pdf_path, 60 * 30);
+    return error ? null : data.signedUrl;
+  }
+  return sb.storage.from("biblioteca-publico").getPublicUrl(t.pdf_path).data.publicUrl;
+}
+$("#lista").addEventListener("click", async e => {
+  const f = e.target.closest(".ficha"); if (!f) return;
+  const t = ACERVO.find(x => x.id === f.dataset.id);
+  $("#d-meta").innerHTML = f.querySelector(".meta").innerHTML;
+  $("#d-titulo").textContent = t.titulo;
+  $("#d-autor").textContent = t.autor;
+  $("#d-dados").innerHTML = [["Grau", t.grau], ["Tema", t.tema], ["Apresentado em", dataBonita(t.data_apresentacao)], ["Palavras-chave", t.palavras]]
+    .filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  $("#d-resumo").textContent = t.resumo || "";
+  $("#d-acoes").innerHTML = `<a class="botao cheio" aria-disabled="true">Preparando…</a><button class="botao vazado" type="button" id="d-fechar">Fechar</button>`;
+  $("#d-aviso").textContent = "";
+  $("#d-fechar").onclick = () => dlg.close();
+  dlg.showModal();
+  const url = await urlDoPdf(t);
+  const ler = $("#d-acoes a");
+  if (url){
+    ler.removeAttribute("aria-disabled"); ler.textContent = "Ler o trabalho"; ler.href = url; ler.target = "_blank"; ler.rel = "noopener";
+    if (t.acesso !== "restrito") ler.insertAdjacentHTML("afterend", `<a class="botao vazado" href="${esc(url)}?download=" download>Baixar PDF</a>`);
+  } else {
+    ler.textContent = "Ler o trabalho";
+    $("#d-aviso").textContent = t.pdf_path ? "Não foi possível abrir o PDF agora. Tente de novo." : "O PDF deste trabalho ainda não foi anexado.";
+  }
+});
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+/* ---------- login dos Irmãos ---------- */
+const dlgL = $("#dlg-login");
+$("#btn-entrar").onclick = () => { $("#l-erro").textContent = ""; dlgL.showModal(); };
+$("#l-cancelar").onclick = () => dlgL.close();
+$("#form-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#l-erro").textContent = "Entrando…";
+  const { error } = await sb.auth.signInWithPassword({ email: $("#l-email").value.trim(), password: $("#l-senha").value });
+  if (error){ $("#l-erro").textContent = "E-mail ou senha incorretos."; return; }
+  $("#l-senha").value = ""; dlgL.close();
+});
+$("#btn-sair").onclick = () => sb.auth.signOut();
+
+async function aoMudarSessao(session){
+  logado = !!session;
+  $("#btn-entrar").hidden = logado; $("#btn-sair").hidden = !logado;
+  $("#quem").hidden = !logado; $("#quem").textContent = logado ? session.user.email : "";
+  $("#lnk-admin").hidden = true;
+  if (logado){
+    const { data } = await sb.rpc("biblioteca_is_admin");
+    $("#lnk-admin").hidden = !data;
+  }
+  carregar();
+}
+let ultimo;
+sb.auth.onAuthStateChange((_ev, session) => {
+  const chave = session ? session.user.id : "";
+  if (chave === ultimo) return; ultimo = chave;
+  aoMudarSessao(session);
+});
+</script>
+</body>
+</html>
