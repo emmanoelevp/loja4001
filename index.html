@@ -62,7 +62,8 @@
   .topo .wrap{ height:72px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
   .marca{ display:flex; align-items:center; gap:12px; color:var(--marmore); text-decoration:none; font-family:var(--display); font-size:19px; }
   .marca i{ width:40px; height:40px; border-radius:50%; background:var(--brasao) 51% 63% / 330% auto no-repeat; box-shadow:0 0 0 1.5px var(--ouro); }
-  .menu{ display:flex; align-items:center; gap:24px; }
+  .menu{ display:flex; align-items:center; gap:clamp(14px,1.6vw,24px); }
+  .menu a, .menu button, .marca{ white-space:nowrap; }
   .menu a, .menu button{ color:var(--marmore); text-decoration:none; font:500 15px var(--texto); background:none; border:0; cursor:pointer; padding:6px 0; position:relative; }
   .menu a::after{ content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--ouro); transform:scaleX(0); transition:transform .3s; }
   .menu a:hover::after{ transform:scaleX(1); }
@@ -241,6 +242,12 @@
   .dlg .fechar{ margin-top:8px; background:none; border:0; color:var(--nevoa); font:500 15px var(--texto); cursor:pointer; padding:8px 0; }
   .dlg .fechar:hover{ color:var(--ouro-2); }
 
+  /* Menu compacto antes de quebrar linha */
+  @media (max-width:1180px){
+    .menu{ display:none; }
+    .menu.aberto{ display:flex; position:absolute; top:72px; left:0; right:0; flex-direction:column; align-items:flex-start; gap:12px; padding:20px 32px 28px; background:rgba(14,26,51,.97); }
+    .abre{ display:block; }
+  }
   /* Celular */
   @media (max-width:980px){
     .menu{ display:none; }
@@ -286,6 +293,7 @@
       <a href="#triade">Tríade</a>
       <a href="#patrono">O Patrono</a>
       <a href="#sessoes">Sessões</a>
+      <a href="biblioteca.html">Biblioteca</a>
       <a href="#perguntas">Perguntas</a>
       <a href="#contato">Contato</a>
       <button class="irmao" type="button" data-irmao>Área do Irmão</button>
@@ -462,7 +470,7 @@
       <p style="margin-top:18px;">© <span id="ano">2026</span>. Todos os direitos reservados.</p>
     </div>
     <nav aria-label="Rodapé">
-      <a href="#rito">Rito Moderno</a><a href="#triade">Tríade</a><a href="#sessoes">Sessões</a><a href="#contato">Contato</a><a href="#" data-irmao>Área do Irmão</a>
+      <a href="#rito">Rito Moderno</a><a href="#triade">Tríade</a><a href="#sessoes">Sessões</a><a href="biblioteca.html">Biblioteca</a><a href="#contato">Contato</a><a href="#" data-irmao>Área do Irmão</a>
     </nav>
   </div>
 </footer>
@@ -474,6 +482,8 @@
     <a class="item" href="secretaria.html"><div><b>Secretaria Digital</b><span>Cadastro, frequência, tesouraria e relatórios</span></div><i aria-hidden="true">›</i></a>
     <a class="item" href="planta.html"><div><b>Planta e Cargos</b><span>Planta interativa do templo e os cargos da Loja</span></div><i aria-hidden="true">›</i></a>
     <a class="item" href="tradutor.html"><div><b>Tradutor Maçônico</b><span>Alfabeto maçônico: cifra e decifra textos</span></div><i aria-hidden="true">›</i></a>
+    <a class="item" href="biblioteca.html"><div><b>Biblioteca de Trabalhos</b><span>Peças de arquitetura, com busca no texto</span></div><i aria-hidden="true">›</i></a>
+    <a class="item" href="biblioteca-admin.html"><div><b>Lançar trabalhos</b><span>Só administradores: incluir e editar peças</span></div><i aria-hidden="true">›</i></a>
     <a class="item" href="roda-da-vida.html"><div><b>Roda da Vida</b><span>Autoavaliação das áreas da vida, com gráfico</span></div><i aria-hidden="true">›</i></a>
     <a class="item" href="estilos-aprendizagem.html"><div><b>Estilos de Aprendizagem</b><span>Questionário VARK com resultado na hora</span></div><i aria-hidden="true">›</i></a>
     <a class="item" href="https://gobsp.org.br/conecta/accounts/login/" target="_blank" rel="noopener noreferrer"><div><b>Conecta GOB</b><span>Portal do GOB-SP</span></div><i aria-hidden="true">›</i></a>
