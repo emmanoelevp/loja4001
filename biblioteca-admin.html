@@ -158,8 +158,15 @@
   .radios label{ display:flex; gap:8px; align-items:center; color:var(--marmore); margin:0; }
   .dica{ font-size:13px; color:var(--nevoa); margin:6px 0 0; }
   .ok{ color:#B9E3C1; font-size:14px; min-height:1.2em; margin:0; }
+  .falta{ color:#F3B4B8; }
+  .aviso-adm{ margin:0 0 14px; font-size:14px; color:var(--nevoa); border-left:2px solid var(--ouro); padding:2px 0 2px 10px; }
+  .mini-busca{ font:inherit; font-size:15px; color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:30px; padding:9px 16px; min-width:240px; }
+  .mini-busca:focus{ outline:none; border-color:var(--ouro); }
+  details.como{ background:var(--cartao); border:1px solid var(--linha); border-radius:14px; padding:12px 18px; margin-bottom:16px; color:var(--nevoa); font-size:15px; }
+  details.como summary{ cursor:pointer; color:var(--ouro-2); }
+  details.como ol{ margin:10px 0 4px; padding-left:20px; } details.como li{ margin:4px 0; } details.como b{ color:var(--marmore); font-weight:500; }
   @media (max-width:700px){
-    form.obra{ grid-template-columns:1fr; }
+    form.obra, #form-leitor{ grid-template-columns:1fr !important; }
     table.obras th:nth-child(3), table.obras td:nth-child(3), table.obras th:nth-child(4), table.obras td:nth-child(4){ display:none; }
   }
 </style>
@@ -181,13 +188,13 @@
   <!-- login -->
   <section id="v-login" class="caixa" hidden>
     <h2>Administrar a Biblioteca</h2>
-    <p class="sub" style="margin-bottom:18px;">Entre com o e-mail e a senha de administrador.</p>
+    <p class="sub" style="margin-bottom:18px;">Entre com seu CIM e senha de administrador.</p>
     <form class="login" id="form-login">
-      <div><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
+      <div><label for="l-email">CIM</label><input id="l-email" type="text" inputmode="numeric" autocomplete="username" required placeholder="Somente números"></div>
       <div><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
       <p class="erro" id="l-erro" aria-live="polite"></p>
       <button class="botao cheio" type="submit">Entrar</button>
-      <button class="link-texto" type="button" id="l-esqueci" style="background:none;border:0;color:var(--ouro-2);font:inherit;font-size:14px;cursor:pointer;text-align:left;padding:0;">Esqueci a senha</button>
+      <p class="dica" style="margin:0;font-size:13px;color:var(--nevoa);">Esqueceu a senha? Peça ao administrador da Biblioteca para redefinir.</p>
     </form>
   </section>
 
@@ -207,7 +214,25 @@
       </div>
       <button class="botao cheio" type="button" id="btn-novo">Lançar trabalho</button>
     </div>
+    <p class="aviso-adm" id="aviso-adm" hidden></p>
     <div id="tabela"><div class="carregando"><i></i></div></div>
+
+    <div class="topo-adm" style="margin-top:56px;">
+      <div>
+        <h1>Irmãos e acesso</h1>
+        <p class="sub" style="margin:0;">O grau vem do cadastro de membros da Secretaria Digital (AM, CM, MM/MI). Membro inativo não vê os trabalhos restritos.</p>
+      </div>
+      <input type="search" id="lt-busca" class="mini-busca" placeholder="Buscar por nome ou CIM" aria-label="Buscar Irmão">
+    </div>
+    <details class="como">
+      <summary>Como criar o login de um Irmão</summary>
+      <ol>
+        <li>Clique em <b>Copiar e-mail</b> ao lado do nome dele.</li>
+        <li>No Supabase: <b>Authentication → Users → Add user → Create new user</b>. Cole o e-mail, defina uma senha provisória e marque <b>Auto Confirm User</b>.</li>
+        <li>Passe ao Irmão o CIM e a senha. Ele entra na Biblioteca com eles.</li>
+      </ol>
+    </details>
+    <div id="leitores"><div class="carregando"><i></i></div></div>
   </section>
 
   <!-- formulário -->
@@ -233,8 +258,8 @@
       <div class="inteiro">
         <label>Quem pode ler</label>
         <div class="radios">
-          <label><input type="radio" name="acesso" value="publico" checked> Público (qualquer visitante)</label>
-          <label><input type="radio" name="acesso" value="restrito"> Restrito (só Irmãos com login)</label>
+          <label><input type="radio" name="acesso" value="restrito" checked> Só Irmãos do grau do trabalho ou acima</label>
+          <label><input type="radio" name="acesso" value="publico"> Aberto ao público (qualquer visitante)</label>
         </div>
       </div>
       <div class="inteiro">
@@ -257,6 +282,9 @@ const SUPABASE_KEY = "sb_publishable_niSChN_96cRK1sPSntGvhQ_ardxeHQ_";
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TABELA = "biblioteca_trabalhos";
+const DOMINIO_CIM = "irmaos.arlsfernandopessoa.org";
+const loginDe = v => { v = v.trim().toLowerCase(); return /^\d+$/.test(v) ? `${v}@${DOMINIO_CIM}` : v; };
+
 const BUCKET = { publico: "biblioteca-publico", restrito: "biblioteca-restrito" };
 const MAX_TEXTO = 200000, MAX_MB = 20;
 
@@ -267,35 +295,44 @@ const dataBonita = d => { if (!d) return "sem data"; const [a, m, di] = d.split(
 const VISTAS = ["v-login", "v-negado", "v-lista", "v-form"];
 const mostra = v => VISTAS.forEach(x => $("#" + x).hidden = x !== v);
 
+const GRAUS = ["Aprendiz", "Companheiro", "Mestre"];
+let EU = {}, MEU_GRAU = 0;
 let LISTA = [], editando = null, pdfNovo = null, textoNovo = null;
 
 /* ---------- sessão ---------- */
 let ultimo;
-sb.auth.onAuthStateChange((_ev, session) => {
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === "PASSWORD_RECOVERY") setTimeout(async () => {
+    const s1 = prompt("Digite a nova senha (mínimo 6 caracteres):"); if (!s1) return;
+    const { error } = await sb.auth.updateUser({ password: s1 });
+    alert(error ? "Não foi possível trocar a senha: " + error.message : "Senha alterada.");
+  }, 300);
   const chave = session ? session.user.id : "";
   if (chave === ultimo) return; ultimo = chave;
   entrar(session);
 });
 async function entrar(session){
   $("#btn-sair").hidden = !session; $("#quem").hidden = !session;
-  $("#quem").textContent = session ? session.user.email : "";
-  if (!session){ mostra("v-login"); return; }
-  const { data } = await sb.rpc("biblioteca_is_admin");
-  if (!data){ mostra("v-negado"); return; }
-  mostra("v-lista"); carregar();
+  if (!session){ $("#quem").textContent = ""; mostra("v-login"); return; }
+  const { data } = await sb.rpc("biblioteca_meu_perfil");
+  EU = (data && data[0]) || {};
+  $("#quem").textContent = (EU.nome ? "Ir∴ " + EU.nome : session.user.email.replace("@" + DOMINIO_CIM, "")) + (EU.grau ? " · " + EU.grau : "") + (EU.admin ? " · Administrador" : "");
+  if (!EU.admin){ mostra("v-negado"); return; }
+  MEU_GRAU = 3; // administrador vê e lança todos os graus
+  $("#f-grau").innerHTML = '<option value="">Escolha…</option>' + GRAUS.slice(0, MEU_GRAU).map(g => `<option>${g}</option>`).join("");
+  $("#aviso-adm").hidden = MEU_GRAU === 3;
+  $("#aviso-adm").textContent = !MEU_GRAU
+    ? "Seu CIM está sem grau ativo no cadastro da Secretaria. Enquanto isso, você não consegue lançar trabalhos; peça à Secretaria para conferir seu cadastro."
+    : `Como ${EU.grau}, você lança e edita trabalhos até o grau de ${EU.grau}. Trabalhos de grau acima ficam com um administrador ${MEU_GRAU === 1 ? "Companheiro ou Mestre" : "Mestre"}.`;
+  $("#btn-novo").hidden = !MEU_GRAU;
+  mostra("v-lista"); carregar(); carregarLeitores();
 }
 $("#form-login").addEventListener("submit", async e => {
   e.preventDefault(); $("#l-erro").textContent = "Entrando…";
-  const { error } = await sb.auth.signInWithPassword({ email: $("#l-email").value.trim(), password: $("#l-senha").value });
-  $("#l-erro").textContent = error ? "E-mail ou senha incorretos." : "";
+  const { error } = await sb.auth.signInWithPassword({ email: loginDe($("#l-email").value), password: $("#l-senha").value });
+  $("#l-erro").textContent = error ? "CIM ou senha incorretos." : "";
   if (!error) $("#l-senha").value = "";
 });
-$("#l-esqueci").onclick = async () => {
-  const email = $("#l-email").value.trim();
-  if (!email){ $("#l-erro").textContent = "Digite seu e-mail acima e clique de novo."; return; }
-  await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href });
-  $("#l-erro").textContent = "Se o e-mail estiver cadastrado, chegará um link para criar nova senha.";
-};
 $("#btn-sair").onclick = () => sb.auth.signOut();
 
 /* ---------- lista ---------- */
@@ -316,8 +353,10 @@ async function carregar(){
     data.map(t => `<tr>
       <td>${esc(t.titulo)}<small>${esc(t.autor)}${t.pdf_path ? "" : " · sem PDF"}</small></td>
       <td>${esc(t.grau)}</td><td>${dataBonita(t.data_apresentacao)}</td>
-      <td>${t.acesso === "restrito" ? "Restrito" : "Público"}</td>
-      <td class="acoes-l"><button class="mini" data-ed="${t.id}">Editar</button><button class="mini perigo" data-del="${t.id}">Excluir</button></td>
+      <td>${t.acesso === "restrito" ? "Por grau" : "Aberto ao público"}</td>
+      <td class="acoes-l">${GRAUS.indexOf(t.grau) + 1 <= MEU_GRAU
+        ? `<button class="mini" data-ed="${t.id}">Editar</button><button class="mini perigo" data-del="${t.id}">Excluir</button>`
+        : `<small>Acima do seu grau</small>`}</td>
     </tr>`).join("") + `</tbody></table>`;
 }
 $("#tabela").addEventListener("click", async e => {
@@ -334,6 +373,54 @@ $("#tabela").addEventListener("click", async e => {
   }
 });
 $("#btn-novo").onclick = () => abrirForm(null);
+
+/* ---------- Irmãos e acesso ---------- */
+let IRMAOS = [];
+async function carregarLeitores(){
+  const { data, error } = await sb.rpc("biblioteca_lista_irmaos");
+  if (error){ $("#leitores").innerHTML = `<div class="estado"><b>Não foi possível carregar</b>${esc(error.message)}</div>`; return; }
+  IRMAOS = data || []; desenhaIrmaos();
+}
+function desenhaIrmaos(){
+  const f = $("#lt-busca").value.trim().toLowerCase();
+  const lista = IRMAOS.filter(m => !f || (m.nome || "").toLowerCase().includes(f) || String(m.cim).includes(f));
+  if (!IRMAOS.length){ $("#leitores").innerHTML = `<div class="estado"><b>Nenhum membro no cadastro</b>Os Irmãos aparecem aqui conforme forem cadastrados na Secretaria Digital.</div>`; return; }
+  $("#leitores").innerHTML = `<table class="obras"><thead><tr><th>Irmão</th><th>Grau</th><th>Login</th><th>Administrador</th><th></th></tr></thead><tbody>` +
+    lista.map(m => `<tr>
+      <td>${esc(m.nome)}<small>CIM ${m.cim}${m.ativo ? "" : " · inativo"}</small></td>
+      <td>${m.grau ? esc(m.grau) : `<span class="falta">sem grau</span>`}<small>${esc(m.grau_secretaria || "")}</small></td>
+      <td>${m.tem_login ? "Criado" : `<span class="falta">Falta criar</span>`}</td>
+      <td>${!m.tem_login ? "—" : m.cim === EU.cim ? "Sim (você)"
+        : `<button class="mini${m.admin ? " perigo" : ""}" data-adm="${m.cim}" data-vira="${!m.admin}" data-nome="${esc(m.nome)}">${m.admin ? "Tirar" : "Tornar administrador"}</button>`}</td>
+      <td class="acoes-l">${m.tem_login && GRAUS.indexOf(m.grau) + 1 > MEU_GRAU ? "" : m.tem_login
+        ? `<button class="mini" data-senha="${m.cim}" data-nome="${esc(m.nome)}">Redefinir senha</button>`
+        : `<button class="mini" data-copiar="${esc(m.email_login)}">Copiar e-mail</button>`}</td>
+    </tr>`).join("") + `</tbody></table>`;
+}
+$("#lt-busca").addEventListener("input", desenhaIrmaos);
+$("#leitores").addEventListener("click", async e => {
+  const c = e.target.closest("[data-copiar]"), r = e.target.closest("[data-senha]"), a = e.target.closest("[data-adm]");
+  if (a){
+    const vira = a.dataset.vira === "true";
+    if (!confirm(vira
+      ? `Tornar ${a.dataset.nome} administrador da Biblioteca?\n\nEle poderá lançar e editar trabalhos até o grau dele, redefinir senhas e mudar administradores.`
+      : `Tirar ${a.dataset.nome} de administrador?\n\nEle continua com acesso de leitura conforme o grau.`)) return;
+    const { error } = await sb.rpc("biblioteca_definir_admin", { p_cim: Number(a.dataset.adm), p_admin: vira });
+    if (error) alert("Não foi possível: " + error.message);
+    carregarLeitores(); return;
+  }
+  if (c){
+    try { await navigator.clipboard.writeText(c.dataset.copiar); c.textContent = "Copiado"; }
+    catch(_){ prompt("Copie o e-mail:", c.dataset.copiar); }
+    setTimeout(() => c.textContent = "Copiar e-mail", 2000);
+  }
+  if (r){
+    const s1 = prompt(`Nova senha para ${r.dataset.nome} (CIM ${r.dataset.senha}).\nMínimo de 6 caracteres. Depois passe a senha a ele.`);
+    if (!s1) return;
+    const { error } = await sb.rpc("biblioteca_redefinir_senha", { p_cim: Number(r.dataset.senha), p_senha: s1 });
+    alert(error ? "Não foi possível redefinir: " + error.message : "Senha redefinida.");
+  }
+});
 
 /* ---------- formulário ---------- */
 function abrirForm(t){
@@ -403,6 +490,8 @@ $("#form-obra").addEventListener("submit", async e => {
   const acesso = document.querySelector("input[name=acesso]:checked").value;
   const falta = [["#f-titulo", "o título"], ["#f-autor", "o autor"], ["#f-grau", "o grau"]].filter(([id]) => !v(id)).map(x => x[1]);
   if (falta.length){ $("#f-erro").textContent = "Preencha " + falta.join(", ") + "."; return; }
+  if (acesso === "publico" && v("#f-grau") !== "Aprendiz" &&
+      !confirm(`Este é um trabalho de ${v("#f-grau")} e está marcado como aberto ao público.\n\nQualquer visitante, inclusive Aprendizes e não maçons, poderá ler. Confirmar?`)) return;
   if (!editando && !pdfNovo){ $("#f-erro").textContent = "Anexe o PDF do trabalho."; return; }
   const btn = $("#f-salvar"); btn.disabled = true; $("#f-erro").textContent = ""; $("#f-ok").textContent = "Salvando…";
 

@@ -127,6 +127,7 @@
   form.login input:focus{ outline:none; border-color:var(--ouro); }
   .erro{ color:#F3B4B8; font-size:14px; min-height:1.2em; margin:0; }
 
+  .aviso-grau{ margin:-6px 0 18px; font-size:14px; color:var(--nevoa); border-left:2px solid var(--ouro); padding:2px 0 2px 10px; }
 </style>
 </head>
 <body>
@@ -177,6 +178,7 @@
   </div>
 
   <p class="contagem" id="contagem" aria-live="polite"></p>
+  <p class="aviso-grau" id="aviso-grau" hidden></p>
   <section class="lista" id="lista"><div class="carregando"><i></i></div></section>
 </main>
 
@@ -199,15 +201,16 @@
 <dialog id="dlg-login" aria-labelledby="l-titulo">
   <div class="det">
     <h2 id="l-titulo">Entrar</h2>
-    <p class="resumo">Irmãos com acesso à Secretaria Digital entram com o mesmo e-mail e senha para ver também os trabalhos restritos.</p>
+    <p class="resumo">Cada Irmão vê os trabalhos do seu grau e dos graus anteriores. Entre com seu CIM e a senha recebida da Loja.</p>
     <form class="login" id="form-login">
-      <div><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
+      <div><label for="l-email">CIM</label><input id="l-email" type="text" inputmode="numeric" autocomplete="username" required placeholder="Somente números"></div>
       <div><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
       <p class="erro" id="l-erro" aria-live="polite"></p>
       <div class="acoes" style="margin-top:4px;">
         <button class="botao cheio" type="submit">Entrar</button>
         <button class="botao vazado" type="button" id="l-cancelar">Cancelar</button>
       </div>
+      <p class="dica" style="margin:0;font-size:13px;color:var(--nevoa);">Esqueceu a senha? Peça ao administrador da Biblioteca para redefinir.</p>
     </form>
   </div>
 </dialog>
@@ -217,6 +220,9 @@ const SUPABASE_URL = "https://jaqojwsdtiiemyxpnarp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_niSChN_96cRK1sPSntGvhQ_ardxeHQ_";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TABELA = "biblioteca_trabalhos";
+const DOMINIO_CIM = "irmaos.arlsfernandopessoa.org";
+const loginDe = v => { v = v.trim().toLowerCase(); return /^\d+$/.test(v) ? `${v}@${DOMINIO_CIM}` : v; };
+
 const CAMPOS = "id,titulo,autor,grau,tema,data_apresentacao,resumo,palavras,acesso,pdf_path";
 
 const $ = s => document.querySelector(s);
@@ -377,8 +383,8 @@ $("#l-cancelar").onclick = () => dlgL.close();
 $("#form-login").addEventListener("submit", async e => {
   e.preventDefault();
   $("#l-erro").textContent = "Entrando…";
-  const { error } = await sb.auth.signInWithPassword({ email: $("#l-email").value.trim(), password: $("#l-senha").value });
-  if (error){ $("#l-erro").textContent = "E-mail ou senha incorretos."; return; }
+  const { error } = await sb.auth.signInWithPassword({ email: loginDe($("#l-email").value), password: $("#l-senha").value });
+  if (error){ $("#l-erro").textContent = "CIM ou senha incorretos."; return; }
   $("#l-senha").value = ""; dlgL.close();
 });
 $("#btn-sair").onclick = () => sb.auth.signOut();
@@ -386,16 +392,34 @@ $("#btn-sair").onclick = () => sb.auth.signOut();
 async function aoMudarSessao(session){
   logado = !!session;
   $("#btn-entrar").hidden = logado; $("#btn-sair").hidden = !logado;
-  $("#quem").hidden = !logado; $("#quem").textContent = logado ? session.user.email : "";
-  $("#lnk-admin").hidden = true;
+  $("#quem").hidden = !logado; $("#lnk-admin").hidden = true;
+  const aviso = $("#aviso-grau"); aviso.hidden = false;
   if (logado){
-    const { data } = await sb.rpc("biblioteca_is_admin");
-    $("#lnk-admin").hidden = !data;
+    const { data } = await sb.rpc("biblioteca_meu_perfil");
+    const p = (data && data[0]) || {};
+    $("#quem").textContent = (p.nome ? "Ir∴ " + p.nome : session.user.email.replace("@" + DOMINIO_CIM, "")) + (p.grau ? " · " + p.grau : "") + (p.admin ? " · Administrador" : "");
+    $("#lnk-admin").hidden = !p.admin;
+    if (p.admin) aviso.hidden = true;
+    else if (!p.grau) aviso.textContent = "Seu CIM não aparece como ativo, ou está sem grau, no cadastro da Secretaria. Por enquanto você vê só os trabalhos abertos ao público. Fale com a Secretaria da Loja.";
+    else if (p.grau === "Mestre") aviso.hidden = true;
+    else aviso.textContent = p.grau === "Aprendiz"
+      ? "Você vê os trabalhos abertos ao público e os do grau de Aprendiz."
+      : "Você vê os trabalhos abertos ao público e os dos graus de Aprendiz e Companheiro.";
+  } else {
+    $("#quem").textContent = "";
+    aviso.textContent = "Irmãos: entrem com seu login para ver também os trabalhos do seu grau.";
   }
   carregar();
 }
+async function novaSenha(){
+  const s1 = prompt("Digite a nova senha (mínimo 6 caracteres):");
+  if (!s1) return;
+  const { error } = await sb.auth.updateUser({ password: s1 });
+  alert(error ? "Não foi possível trocar a senha: " + error.message : "Senha alterada. Você já está conectado.");
+}
 let ultimo;
-sb.auth.onAuthStateChange((_ev, session) => {
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === "PASSWORD_RECOVERY") setTimeout(novaSenha, 300);
   const chave = session ? session.user.id : "";
   if (chave === ultimo) return; ultimo = chave;
   aoMudarSessao(session);
