@@ -1,0 +1,20 @@
+# Mantém o Supabase acordado (o plano gratuito pausa após 7 dias sem uso).
+name: Despertador do Supabase
+
+on:
+  schedule:
+    - cron: "17 12 */3 * *"   # 09:17 de Brasília, a cada 3 dias
+  workflow_dispatch:
+
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar o banco
+        run: |
+          codigo=$(curl -s -o resposta.txt -w "%{http_code}" \
+            "https://jaqojwsdtiiemyxpnarp.supabase.co/rest/v1/biblioteca_trabalhos?select=id&limit=1" \
+            -H "apikey: sb_publishable_niSChN_96cRK1sPSntGvhQ_ardxeHQ_")
+          echo "Resposta do Supabase: $codigo"
+          cat resposta.txt
+          test "$codigo" = "200"
