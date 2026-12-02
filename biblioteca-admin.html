@@ -224,14 +224,10 @@
       </div>
       <input type="search" id="lt-busca" class="mini-busca" placeholder="Buscar por nome ou CIM" aria-label="Buscar Irmão">
     </div>
-    <details class="como">
-      <summary>Como criar o login de um Irmão</summary>
-      <ol>
-        <li>Clique em <b>Copiar e-mail</b> ao lado do nome dele.</li>
-        <li>No Supabase: <b>Authentication → Users → Add user → Create new user</b>. Cole o e-mail, defina uma senha provisória e marque <b>Auto Confirm User</b>.</li>
-        <li>Passe ao Irmão o CIM e a senha. Ele entra na Biblioteca com eles.</li>
-      </ol>
-    </details>
+    <div class="acoes" style="margin:0 0 16px;">
+      <button class="botao vazado" type="button" id="btn-todos">Criar login para todos que faltam</button>
+    </div>
+    <p class="dica" style="margin:-6px 0 16px;">O Irmão entra com o CIM e a senha provisória que você definir, e pode trocar a senha depois em “Trocar senha”, no topo da Biblioteca.</p>
     <div id="leitores"><div class="carregando"><i></i></div></div>
   </section>
 
@@ -282,6 +278,7 @@ const SUPABASE_KEY = "sb_publishable_niSChN_96cRK1sPSntGvhQ_ardxeHQ_";
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TABELA = "biblioteca_trabalhos";
+const FUNCAO_USUARIOS = "smart-function"; // nome (slug) da Edge Function no Supabase
 const DOMINIO_CIM = "irmaos.arlsfernandopessoa.org";
 const loginDe = v => { v = v.trim().toLowerCase(); return /^\d+$/.test(v) ? `${v}@${DOMINIO_CIM}` : v; };
 
@@ -376,6 +373,22 @@ $("#btn-novo").onclick = () => abrirForm(null);
 
 /* ---------- Irmãos e acesso ---------- */
 let IRMAOS = [];
+async function usuarios(corpo){
+  const { data, error } = await sb.functions.invoke(FUNCAO_USUARIOS, { body: corpo });
+  if (error){
+    let msg = error.message;
+    try { const j = await error.context.json(); if (j && j.erro) msg = j.erro; } catch(_){}
+    if (/Failed to send|fetch/i.test(msg)) msg = "A função de usuários não respondeu. Confira se ela foi criada no Supabase (Edge Functions).";
+    throw new Error(msg);
+  }
+  return data;
+}
+const pedeSenha = txt => {
+  const s1 = prompt(txt + "\nMínimo de 6 caracteres.");
+  if (s1 === null) return null;
+  if (s1.length < 6){ alert("A senha precisa ter pelo menos 6 caracteres."); return null; }
+  return s1;
+};
 async function carregarLeitores(){
   const { data, error } = await sb.rpc("biblioteca_lista_irmaos");
   if (error){ $("#leitores").innerHTML = `<div class="estado"><b>Não foi possível carregar</b>${esc(error.message)}</div>`; return; }
@@ -384,42 +397,65 @@ async function carregarLeitores(){
 function desenhaIrmaos(){
   const f = $("#lt-busca").value.trim().toLowerCase();
   const lista = IRMAOS.filter(m => !f || (m.nome || "").toLowerCase().includes(f) || String(m.cim).includes(f));
+  const faltam = IRMAOS.filter(m => !m.tem_login && m.ativo).length;
+  $("#btn-todos").hidden = !faltam;
+  $("#btn-todos").textContent = `Criar login para ${faltam === 1 ? "o Irmão" : `os ${faltam} Irmãos`} que ${faltam === 1 ? "falta" : "faltam"}`;
   if (!IRMAOS.length){ $("#leitores").innerHTML = `<div class="estado"><b>Nenhum membro no cadastro</b>Os Irmãos aparecem aqui conforme forem cadastrados na Secretaria Digital.</div>`; return; }
   $("#leitores").innerHTML = `<table class="obras"><thead><tr><th>Irmão</th><th>Grau</th><th>Login</th><th>Administrador</th><th></th></tr></thead><tbody>` +
     lista.map(m => `<tr>
       <td>${esc(m.nome)}<small>CIM ${m.cim}${m.ativo ? "" : " · inativo"}</small></td>
       <td>${m.grau ? esc(m.grau) : `<span class="falta">sem grau</span>`}<small>${esc(m.grau_secretaria || "")}</small></td>
-      <td>${m.tem_login ? "Criado" : `<span class="falta">Falta criar</span>`}</td>
+      <td>${m.tem_login ? "Ativo" : `<span class="falta">Sem login</span>`}</td>
       <td>${!m.tem_login ? "—" : m.cim === EU.cim ? "Sim (você)"
         : `<button class="mini${m.admin ? " perigo" : ""}" data-adm="${m.cim}" data-vira="${!m.admin}" data-nome="${esc(m.nome)}">${m.admin ? "Tirar" : "Tornar administrador"}</button>`}</td>
-      <td class="acoes-l">${m.tem_login && GRAUS.indexOf(m.grau) + 1 > MEU_GRAU ? "" : m.tem_login
-        ? `<button class="mini" data-senha="${m.cim}" data-nome="${esc(m.nome)}">Redefinir senha</button>`
-        : `<button class="mini" data-copiar="${esc(m.email_login)}">Copiar e-mail</button>`}</td>
+      <td class="acoes-l">${!m.tem_login
+        ? `<button class="mini" data-criar="${m.cim}" data-nome="${esc(m.nome)}">Criar login</button>`
+        : `<button class="mini" data-senha="${m.cim}" data-nome="${esc(m.nome)}">Nova senha</button>` +
+          (m.cim === EU.cim ? "" : `<button class="mini perigo" data-excluir="${m.cim}" data-nome="${esc(m.nome)}">Excluir login</button>`)}</td>
     </tr>`).join("") + `</tbody></table>`;
 }
 $("#lt-busca").addEventListener("input", desenhaIrmaos);
+$("#btn-todos").addEventListener("click", async () => {
+  const faltam = IRMAOS.filter(m => !m.tem_login && m.ativo).length;
+  const s1 = pedeSenha(`Criar login para ${faltam} Irmão(s) ativo(s) de uma vez.\nDigite a senha provisória que todos vão usar no primeiro acesso:`);
+  if (!s1) return;
+  const b = $("#btn-todos"); b.disabled = true; b.textContent = "Criando…";
+  try {
+    const r = await usuarios({ acao: "criar_todos", senha: s1 });
+    alert(`${r.criados} login(s) criado(s).` + (r.falhas && r.falhas.length ? `\n\nNão foi possível criar:\n${r.falhas.join("\n")}` : "") +
+      `\n\nPasse a cada Irmão o CIM dele e a senha provisória, e peça para trocar no primeiro acesso.`);
+  } catch(e){ alert(e.message); }
+  b.disabled = false; carregarLeitores();
+});
 $("#leitores").addEventListener("click", async e => {
-  const c = e.target.closest("[data-copiar]"), r = e.target.closest("[data-senha]"), a = e.target.closest("[data-adm]");
-  if (a){
-    const vira = a.dataset.vira === "true";
-    if (!confirm(vira
-      ? `Tornar ${a.dataset.nome} administrador da Biblioteca?\n\nEle poderá lançar e editar trabalhos até o grau dele, redefinir senhas e mudar administradores.`
-      : `Tirar ${a.dataset.nome} de administrador?\n\nEle continua com acesso de leitura conforme o grau.`)) return;
-    const { error } = await sb.rpc("biblioteca_definir_admin", { p_cim: Number(a.dataset.adm), p_admin: vira });
-    if (error) alert("Não foi possível: " + error.message);
-    carregarLeitores(); return;
-  }
-  if (c){
-    try { await navigator.clipboard.writeText(c.dataset.copiar); c.textContent = "Copiado"; }
-    catch(_){ prompt("Copie o e-mail:", c.dataset.copiar); }
-    setTimeout(() => c.textContent = "Copiar e-mail", 2000);
-  }
-  if (r){
-    const s1 = prompt(`Nova senha para ${r.dataset.nome} (CIM ${r.dataset.senha}).\nMínimo de 6 caracteres. Depois passe a senha a ele.`);
-    if (!s1) return;
-    const { error } = await sb.rpc("biblioteca_redefinir_senha", { p_cim: Number(r.dataset.senha), p_senha: s1 });
-    alert(error ? "Não foi possível redefinir: " + error.message : "Senha redefinida.");
-  }
+  const bt = e.target.closest("button"); if (!bt) return;
+  const d = bt.dataset;
+  try {
+    if (d.adm){
+      const vira = d.vira === "true";
+      if (!confirm(vira
+        ? `Tornar ${d.nome} administrador da Biblioteca?\n\nEle poderá ver e lançar trabalhos de todos os graus, criar e excluir logins, trocar senhas e escolher administradores.`
+        : `Tirar ${d.nome} de administrador?\n\nEle continua com acesso de leitura conforme o grau.`)) return;
+      const { error } = await sb.rpc("biblioteca_definir_admin", { p_cim: Number(d.adm), p_admin: vira });
+      if (error) throw error;
+    }
+    if (d.criar){
+      const s1 = pedeSenha(`Senha provisória para ${d.nome} (CIM ${d.criar}):`); if (!s1) return;
+      bt.disabled = true; bt.textContent = "Criando…";
+      await usuarios({ acao: "criar", cim: Number(d.criar), senha: s1 });
+      alert(`Login criado. Passe a ${d.nome}: CIM ${d.criar} e a senha provisória.`);
+    }
+    if (d.senha){
+      const s1 = pedeSenha(`Nova senha para ${d.nome} (CIM ${d.senha}):`); if (!s1) return;
+      await usuarios({ acao: "senha", cim: Number(d.senha), senha: s1 });
+      alert("Senha alterada. Passe a nova senha ao Irmão.");
+    }
+    if (d.excluir){
+      if (!confirm(`Excluir o login de ${d.nome} (CIM ${d.excluir})?\n\nEle deixa de entrar na Biblioteca. O cadastro dele na Secretaria não muda, e você pode criar o login de novo depois.`)) return;
+      await usuarios({ acao: "excluir", cim: Number(d.excluir) });
+    }
+  } catch(err){ alert("Não foi possível: " + err.message); }
+  carregarLeitores();
 });
 
 /* ---------- formulário ---------- */
