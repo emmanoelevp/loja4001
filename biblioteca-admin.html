@@ -159,6 +159,7 @@
   .dica{ font-size:13px; color:var(--nevoa); margin:6px 0 0; }
   .ok{ color:#B9E3C1; font-size:14px; min-height:1.2em; margin:0; }
   .falta{ color:#F3B4B8; }
+  .tag.malhete{ font-size:13px; padding:2px 9px; border-radius:20px; color:#BFD3F2; border:1px dashed rgba(157,184,203,.55); white-space:nowrap; }
   .aviso-adm{ margin:0 0 14px; font-size:14px; color:var(--nevoa); border-left:2px solid var(--ouro); padding:2px 0 2px 10px; }
   .mini-busca{ font:inherit; font-size:15px; color:var(--marmore); background:rgba(8,16,31,.7); border:1px solid var(--linha); border-radius:30px; padding:9px 16px; min-width:240px; }
   .mini-busca:focus{ outline:none; border-color:var(--ouro); }
@@ -245,12 +246,20 @@
       </div>
       <div class="inteiro"><label for="f-titulo">Título *</label><input type="text" id="f-titulo" required></div>
       <div><label for="f-autor">Autor *</label><input type="text" id="f-autor" list="lst-autores" placeholder="Ir∴ Nome Sobrenome" required></div>
-      <div><label for="f-data">Data da apresentação</label><input type="date" id="f-data"></div>
+      <div><label for="f-data" id="lbl-data">Data da apresentação</label><input type="date" id="f-data"></div>
       <div><label for="f-grau">Grau *</label>
         <select id="f-grau" required><option value="">Escolha…</option><option>Aprendiz</option><option>Companheiro</option><option>Mestre</option></select></div>
       <div><label for="f-tema">Tema</label><input type="text" id="f-tema" list="lst-temas" placeholder="Simbolismo, História, Filosofia…"></div>
       <div class="inteiro"><label for="f-resumo">Resumo</label><textarea id="f-resumo" placeholder="Três a cinco linhas sobre o que o trabalho trata."></textarea></div>
       <div class="inteiro"><label for="f-palavras">Palavras-chave</label><input type="text" id="f-palavras" placeholder="esquadro, compasso, retidão"><p class="dica">Separe por vírgula. Ajudam a busca a encontrar o trabalho.</p></div>
+      <div class="inteiro">
+        <label>Situação</label>
+        <div class="radios">
+          <label><input type="radio" name="situacao" value="apresentado" checked> Apresentado em Loja</label>
+          <label><input type="radio" name="situacao" value="sob_malhete"> Sob malhete (ainda vai ser apresentado)</label>
+        </div>
+        <p class="dica" id="dica-data">Use a data em que o trabalho foi lido em Loja.</p>
+      </div>
       <div class="inteiro">
         <label>Quem pode ler</label>
         <div class="radios">
@@ -336,7 +345,7 @@ $("#btn-sair").onclick = () => sb.auth.signOut();
 async function carregar(){
   $("#tabela").innerHTML = '<div class="carregando"><i></i></div>';
   const { data, error } = await sb.from(TABELA)
-    .select("id,titulo,autor,grau,tema,data_apresentacao,resumo,palavras,acesso,pdf_path")
+    .select("id,titulo,autor,grau,tema,data_apresentacao,resumo,palavras,acesso,pdf_path,situacao")
     .order("data_apresentacao", { ascending:false, nullsFirst:false });
   if (error){ $("#tabela").innerHTML = `<div class="estado"><b>Não foi possível carregar</b>${esc(error.message)}</div>`; return; }
   LISTA = data;
@@ -346,10 +355,11 @@ async function carregar(){
   if (!data.length){
     $("#tabela").innerHTML = `<div class="estado"><b>Nenhum trabalho ainda</b>Clique em “Lançar trabalho” para incluir o primeiro.</div>`; return;
   }
-  $("#tabela").innerHTML = `<table class="obras"><thead><tr><th>Título</th><th>Grau</th><th>Data</th><th>Acesso</th><th></th></tr></thead><tbody>` +
+  $("#tabela").innerHTML = `<table class="obras"><thead><tr><th>Título</th><th>Grau</th><th>Data</th><th>Situação</th><th>Acesso</th><th></th></tr></thead><tbody>` +
     data.map(t => `<tr>
       <td>${esc(t.titulo)}<small>${esc(t.autor)}${t.pdf_path ? "" : " · sem PDF"}</small></td>
       <td>${esc(t.grau)}</td><td>${dataBonita(t.data_apresentacao)}</td>
+      <td>${t.situacao === "sob_malhete" ? `<span class="tag malhete">Sob malhete</span>` : "Apresentado"}</td>
       <td>${t.acesso === "restrito" ? "Por grau" : "Aberto ao público"}</td>
       <td class="acoes-l">${GRAUS.indexOf(t.grau) + 1 <= MEU_GRAU
         ? `<button class="mini" data-ed="${t.id}">Editar</button><button class="mini perigo" data-del="${t.id}">Excluir</button>`
@@ -406,10 +416,11 @@ function desenhaIrmaos(){
       <td>${esc(m.nome)}<small>CIM ${m.cim}${m.ativo ? "" : " · inativo"}</small></td>
       <td>${m.grau ? esc(m.grau) : `<span class="falta">sem grau</span>`}<small>${esc(m.grau_secretaria || "")}</small></td>
       <td>${m.tem_login ? "Ativo" : `<span class="falta">Sem login</span>`}</td>
-      <td>${!m.tem_login ? "—" : m.cim === EU.cim ? "Sim (você)"
+      <td>${!m.tem_login ? "—" : m.cim === EU.cim ? (m.principal ? "Principal (você)" : "Sim (você)") : m.principal ? "Principal"
         : `<button class="mini${m.admin ? " perigo" : ""}" data-adm="${m.cim}" data-vira="${!m.admin}" data-nome="${esc(m.nome)}">${m.admin ? "Tirar" : "Tornar administrador"}</button>`}</td>
       <td class="acoes-l">${!m.tem_login
         ? `<button class="mini" data-criar="${m.cim}" data-nome="${esc(m.nome)}">Criar login</button>`
+        : m.principal && m.cim !== EU.cim ? ""
         : `<button class="mini" data-senha="${m.cim}" data-nome="${esc(m.nome)}">Nova senha</button>` +
           (m.cim === EU.cim ? "" : `<button class="mini perigo" data-excluir="${m.cim}" data-nome="${esc(m.nome)}">Excluir login</button>`)}</td>
     </tr>`).join("") + `</tbody></table>`;
@@ -471,10 +482,17 @@ function abrirForm(t){
     $("#f-grau").value = t.grau || ""; $("#f-tema").value = t.tema || ""; $("#f-resumo").value = t.resumo || "";
     $("#f-palavras").value = t.palavras || "";
     document.querySelector(`input[name=acesso][value=${t.acesso}]`).checked = true;
+    document.querySelector(`input[name=situacao][value=${t.situacao || "apresentado"}]`).checked = true;
   }
-  mostra("v-form"); scrollTo(0, 0);
+  ajustaData(); mostra("v-form"); scrollTo(0, 0);
 }
 $("#f-cancelar").onclick = () => mostra("v-lista");
+function ajustaData(){
+  const sob = document.querySelector("input[name=situacao]:checked").value === "sob_malhete";
+  $("#lbl-data").textContent = sob ? "Apresentação prevista (opcional)" : "Data da apresentação";
+  $("#dica-data").textContent = sob ? "Quando o trabalho for lido em Loja, edite e marque “Apresentado em Loja”, com a data." : "Use a data em que o trabalho foi lido em Loja.";
+}
+document.querySelectorAll("input[name=situacao]").forEach(r => r.addEventListener("change", ajustaData));
 
 /* leitura do PDF */
 let pdfjs;
@@ -534,7 +552,8 @@ $("#form-obra").addEventListener("submit", async e => {
   try {
     const linha = {
       titulo: v("#f-titulo"), autor: v("#f-autor"), grau: v("#f-grau"), tema: v("#f-tema") || null,
-      data_apresentacao: v("#f-data") || null, resumo: v("#f-resumo") || null, palavras: v("#f-palavras") || null, acesso
+      data_apresentacao: v("#f-data") || null, resumo: v("#f-resumo") || null, palavras: v("#f-palavras") || null, acesso,
+      situacao: document.querySelector("input[name=situacao]:checked").value
     };
     const caminhoAntigo = editando ? editando.pdf_path : null, bucketAntigo = editando ? BUCKET[editando.acesso] : null;
     const limparAntigo = !!caminhoAntigo && (!!pdfNovo || editando.acesso !== acesso);
